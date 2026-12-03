@@ -1,0 +1,25 @@
+name: Cycle-exact RTL simulation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify model and fixed oracle
+        run: python3 -m unittest -v
+      - name: Install simulator
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog
+      - name: Run real Verilog against the fixed oracle
+        run: |
+          set -euo pipefail
+          iverilog -g2012 -s tb -o "$RUNNER_TEMP/pinweave.vvp" sequencer.v tb.v
+          vvp "$RUNNER_TEMP/pinweave.vvp" | tee "$RUNNER_TEMP/pinweave.log"
+          grep -Fx 'PASS: 13 cases, 461 cycle-exact samples' "$RUNNER_TEMP/pinweave.log"
