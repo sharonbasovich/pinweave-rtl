@@ -1,0 +1,6 @@
+# Pinweave: competition feasibility proof
+An event-timed pin sequencer for programmable, ordinary board-to-board interfaces. The defining feature is a bounded wait on any input mask, with a specified final-tick precedence and fail-safe output release. Unlike fixed UART/I²C hardware, the same documented instruction model runs different host-loaded programs. Inputs in this model are already synchronized; real RTL must have an explicit synchronizer and account for its delay.
+ 
+Run `python -m unittest -v`. Pinweave is currently a behavioral reference, not RTL, a timing claim, or a passing GDS. The firmware examples are UART transmit and I²C start only; no complete SPI/I²C transfer, target support, triggered capture depth or analog support is claimed. Preserve timing evidence before adding features.
+ 
+Next gate: confirm a real permitted CMOS5L Tiny Tapeout build lane, then implement the minimum switchable masked wait, separate output-enable registers, safe program loader, full SPI sample, and interface tests in official template. Score focus: runtime reprogramming under one execution engine; exact boundary proof; readable verification. Stop if the official precheck cannot be run, even if the simulator passes.
