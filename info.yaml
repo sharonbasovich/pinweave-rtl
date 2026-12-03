@@ -1,0 +1,38 @@
+project:
+  title: Pinweave
+  author: Sharon Basovich
+  discord: ""
+  description: Host-programmable pin sequencer with masked waits and captured input
+  language: Verilog
+  clock_hz: 0
+  tiles: "8x4"
+  top_module: tt_um_sharonbasovich_pinweave
+  source_files:
+    - sequencer.v
+    - tt_um_sharonbasovich_pinweave.v
+pinout:
+  ui[0]: "HOST_DATA"
+  ui[1]: "HOST_SHIFT"
+  ui[2]: "HOST_WRITE"
+  ui[3]: "HOST_RUN"
+  ui[4]: "HOST_CLEAR"
+  ui[5]: "READ_SAMPLE"
+  ui[6]: ""
+  ui[7]: ""
+  uo[0]: "HALTED / SAMPLE0"
+  uo[1]: "LOCKED / SAMPLE1"
+  uo[2]: "FAULT0 / SAMPLE2"
+  uo[3]: "FAULT1 / SAMPLE3"
+  uo[4]: "BAD_LOAD / SAMPLE4"
+  uo[5]: "SAMPLE_SEEN / SAMPLE5"
+  uo[6]: "SAMPLE6"
+  uo[7]: "SAMPLE7"
+  uio[0]: "PROTOCOL_0"
+  uio[1]: "PROTOCOL_1"
+  uio[2]: "PROTOCOL_2"
+  uio[3]: "PROTOCOL_3"
+  uio[4]: "PROTOCOL_4"
+  uio[5]: "PROTOCOL_5"
+  uio[6]: "PROTOCOL_6"
+  uio[7]: "PROTOCOL_7"
+yaml_version: 6
