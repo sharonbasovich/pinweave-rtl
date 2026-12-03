@@ -1,0 +1,28 @@
+name: Pinweave wrapper checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tt_um_sharonbasovich_pinweave.v'
+      - 'sequencer.v'
+      - 'tb_wrapper.v'
+      - 'host_frame.py'
+      - 'test_host_frame.py'
+      - '.github/workflows/wrapper-check.yaml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+      - run: python -m unittest -v
+      - run: |
+          iverilog -g2012 -Wall -s tb -o /tmp/tt-sim sequencer.v tt_um_sharonbasovich_pinweave.v tb_wrapper.v
+          vvp /tmp/tt-sim
