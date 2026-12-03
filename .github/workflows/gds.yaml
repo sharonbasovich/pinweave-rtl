@@ -1,0 +1,38 @@
+name: Pinweave CMOS5L layout and precheck
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/gds.yaml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pinweave-physical-
+  cancel-in-progress: false
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Stage already-simulated RTL at Tiny Tapeout paths
+        run: |
+          git diff --exit-code 5cef1c3199cb39361144f7b300ee615a249f772b -- sequencer.v tt_um_sharonbasovich_pinweave.v
+          mkdir -p src
+          install -m 644 sequencer.v tt_um_sharonbasovich_pinweave.v src/
+          cmp sequencer.v src/sequencer.v
+          cmp tt_um_sharonbasovich_pinweave.v src/tt_um_sharonbasovich_pinweave.v
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
