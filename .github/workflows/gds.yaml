@@ -13,7 +13,8 @@ concurrency:
 jobs:
   gds:
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    # Full CMOS5L Magic DRC was still running at the prior 45-minute cap.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
