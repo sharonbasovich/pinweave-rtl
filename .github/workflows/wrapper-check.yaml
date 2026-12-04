@@ -10,6 +10,8 @@ on:
       - 'test_host_frame.py'
       - '*spi*'
       - '*i2c*'
+      - '*lantern*'
+      - '*pulse_example*'
       - '.github/workflows/wrapper-check.yaml'
 permissions:
   contents: read
@@ -37,3 +39,7 @@ jobs:
         run: |
           iverilog -g2012 -Wall -s tb_i2c -o /tmp/tt-i2c sequencer.v tt_um_sharonbasovich_pinweave.v tb_i2c_example.v
           vvp /tmp/tt-i2c
+      - name: Reload and decode two Lantern-4 frames at the pins
+        run: |
+          iverilog -g2012 -Wall -s tb_lantern -o /tmp/tt-lantern sequencer.v tt_um_sharonbasovich_pinweave.v tb_lantern.v
+          vvp /tmp/tt-lantern
