@@ -1,6 +1,12 @@
-# Pinweave: competition feasibility proof
-An event-timed pin sequencer for programmable, ordinary board-to-board interfaces. The defining feature is a bounded wait on any input mask, with a specified final-tick precedence and fail-safe output release. Unlike fixed UART/I²C hardware, the same documented instruction model runs different host-loaded programs. Inputs in this model are already synchronized; real RTL must have an explicit synchronizer and account for its delay.
- 
-Run `python -m unittest -v`. Pinweave is currently a behavioral reference, not RTL, a timing claim, or a passing GDS. The firmware examples are UART transmit and I²C start only; no complete SPI/I²C transfer, target support, triggered capture depth or analog support is claimed. Preserve timing evidence before adding features.
- 
-Next gate: confirm a real permitted CMOS5L Tiny Tapeout build lane, then implement the minimum switchable masked wait, separate output-enable registers, safe program loader, full SPI sample, and interface tests in official template. Score focus: runtime reprogramming under one execution engine; exact boundary proof; readable verification. Stop if the official precheck cannot be run, even if the simulator passes.
+# Pinweave
+
+One programmable execution engine drives eight board-to-board pins, waits for bounded input conditions, captures an input byte, and branches on a saved sample. A host can replace the 32-word volatile program while the engine is stopped. See [pinout and board bring-up](docs/info.md).
+
+## Reproduce the evidence
+
+- Run `python -m unittest -v` to check the reference engine and host framing.
+- The [sequencer simulation](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47229324624/job/144691914186) compared 461 samples across thirteen cases against the reference.
+- The [interface simulation](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47231111555/job/144698130389) tested loading, sample readback, refusal to overwrite a running program, and fault release using Icarus.
+- [Physical verification](https://github.com/sharonbasovich/pinweave-rtl/actions/workflows/gds.yaml) uses the Tiny Tapeout CMOS5L toolchain. RTL simulation is not physical signoff or a silicon measurement.
+
+The examples are UART transmit and I²C START, not full SPI or I²C controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
