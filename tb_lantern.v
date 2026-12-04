@@ -49,7 +49,9 @@ module tb_lantern;
     integer a,k;
     begin
       host(16); host(0);
-      if(oe!==0 || status!==0) $fatal(1,"CLEAR did not reset the loader");
+      // CLEAR releases the pads and unlocks an idle, halted sequencer.
+      if(oe!==8'h00 || status!==8'h01)
+        $fatal(1,"CLEAR did not reset the loader: oe=%x status=%x",oe,status);
       for(a=base;a<base+27;a=a+1) begin
         for(k=43;k>=0;k=k-1) begin
           host({7'b0,program_words[a][k]});
