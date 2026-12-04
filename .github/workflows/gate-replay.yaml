@@ -45,6 +45,17 @@ jobs:
           assert hashlib.sha1(('blob '+str(len(model))+'\0').encode()+model).hexdigest() == '0d8e5f4d1a8950c80cddbe1f5ecadc08d1a6aa52'
           udp = Path('cmos5l-udp.v').read_bytes()
           assert hashlib.sha1(('blob '+str(len(udp))+'\0').encode()+udp).hexdigest() == 'ca53cb9a45c16d0ed276d396300760d372048b33'
+          # Icarus leaves timing-check delayed pins undriven. Apply zero-delay
+          # aliases only in this functional replay, never in physical signoff.
+          lib = model.decode()
+          def zero_delay(match):
+              wire_list = [name.strip() for name in match[1].split(',')]
+              for name in wire_list:
+                  assert re.fullmatch(r'delayed_[A-Z_]+', name)
+              return match[0] + '\n' + '\n'.join(f'  assign {name} = {name[8:]};' for name in wire_list)
+          functional, changes = re.subn(r'(?m)^[ \t]*wire ((?:delayed_[A-Z_]+(?:,[ \t]*)?)+);',zero_delay,lib)
+          assert changes == 16
+          Path('cmos5l-functional.v').write_text(functional)
           known = set(re.findall(r'^\s*module\s+(sg13cmos5l_\w+)\s*\(',model.decode(),re.M))
           used = set(re.findall(r'^\s*(sg13cmos5l_\w+)\s+\S+\s*\(',netlist.decode(),re.M))
           assert used and used <= known, sorted(used-known)
@@ -70,13 +81,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog
-      - name: Replay both pin benches against the generated netlist
+      - name: Replay both pin benches at functional zero delay
         run: |
           set -euo pipefail
           work="$(mktemp -d)"
           netlist=replay-input/tt_submission/tt_um_sharonbasovich_pinweave.v
           for case in spi i2c; do
-            iverilog -g2012 -s "tb_$case" -o "$work/$case" cmos5l-udp.v cmos5l-model.v "$netlist" "tb_${case}_gate.v"
+            iverilog -g2012 -gno-specify -s "tb_$case" -o "$work/$case" cmos5l-udp.v cmos5l-functional.v "$netlist" "tb_${case}_gate.v"
             vvp "$work/$case" | tee "$work/$case.log"
           done
           grep -Fx 'PASS: loaded SPI mode-0 byte A5 seen at pins on eight rising edges' "$work/spi.log"
