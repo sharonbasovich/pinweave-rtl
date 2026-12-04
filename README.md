@@ -15,6 +15,7 @@ One programmable execution engine drives eight board-to-board pins, waits for bo
 | --- | --- | --- |
 | [SPI Mode 0 TX](spi_example.py) | `A5` on eight rising SCLK edges with chip select asserted | One transmit byte; no MISO |
 | [I²C address probe](i2c_example.py) | Open-drain write address `0x52`, ACK/NACK readback, a three-cycle stretch on the ACK clock, and safe pin release if SCL stays low | External pull-ups; no stretching of the eight address clocks, arbitration, or data transfer |
+| [Lantern-4](pulse_example.py) | The bench reloads two 27-word programs and decodes the UIO0 pulses as `A` and `5` with exact widths and odd parity | Original example protocol, transmit only; not a serial standard |
 
 The [wrapper regression](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47240101001/job/144729301116) executes both programs through the same host loader and checks the simulated pins. To replay the I²C case without GitHub Actions, run from the repository root with Icarus Verilog installed:
 
@@ -23,12 +24,23 @@ iverilog -g2012 -s tb_i2c -o /tmp/pinweave-i2c sequencer.v tt_um_sharonbasovich_
 vvp /tmp/pinweave-i2c
 ```
 
+To replay Lantern-4 from the checkout (also with Icarus):
+
+```sh
+python -m unittest -v test_pulse_example
+iverilog -g2012 -s tb_lantern -o /tmp/pinweave-lantern sequencer.v tt_um_sharonbasovich_pinweave.v tb_lantern.v
+vvp /tmp/pinweave-lantern
+```
+
+The reference tests decode all 16 nibbles and reject invalid width and parity. The [RTL replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47432679643/job/145389747926) separately checks two loaded frames at the simulated output pins, a low idle state, and output release when the design is deselected.
+
 UART TX is also exercised by the reference model and sequencer tests. These are protocol building blocks, not complete controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
 
 ## Physical verification and post-route replay
 
 - [Passing Tiny Tapeout CMOS5L GDS and official precheck](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47251949869), exact hardened source `1dcd7ccd75f909b46dd87002df1a899e34da4465`. Ten precheck cases succeeded; the full KLayout SG13CMOS5L report recorded zero violations for the design's top cell.
 - [Functional gate-level replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47256955731/job/144786529620) executed the SPI and I²C benches. The gate netlist used by this replay is byte-identical to the one in the passing hardened packet. The same engine emitted SPI `A5` on eight rising clock edges, and reloaded I²C address `0x52` to exercise ACK/NACK, stretching on the ACK clock and safe timeout.
+- The [Lantern-4 gate-level replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47437001085/job/145404618808) verified the same two frames against that exact passing netlist, without a new RTL or layout build.
 - The replay uses zero-delay cell models. It does not establish complete SPI or I²C controller coverage, silicon performance, board operation, or contest acceptance.
 
 The older official layout run's precheck timed out; the passing run above supersedes that result.
