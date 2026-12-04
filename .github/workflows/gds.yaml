@@ -34,6 +34,7 @@ jobs:
   precheck:
     needs: gds
     runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    # Official CMOS5L KLayout DRC hit the old 25-minute job cap.
+    timeout-minutes: 120
     steps:
       - uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
