@@ -9,6 +9,7 @@ on:
       - 'host_frame.py'
       - 'test_host_frame.py'
       - '*spi*'
+      - '*i2c*'
       - '.github/workflows/wrapper-check.yaml'
 permissions:
   contents: read
@@ -32,3 +33,7 @@ jobs:
         run: |
           iverilog -g2012 -Wall -s tb_spi -o /tmp/tt-spi sequencer.v tt_um_sharonbasovich_pinweave.v tb_spi_example.v
           vvp /tmp/tt-spi
+      - name: Decode I2C and verify clock-stretch fail-safe at the pins
+        run: |
+          iverilog -g2012 -Wall -s tb_i2c -o /tmp/tt-i2c sequencer.v tt_um_sharonbasovich_pinweave.v tb_i2c_example.v
+          vvp /tmp/tt-i2c
