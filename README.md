@@ -9,4 +9,18 @@ One programmable execution engine drives eight board-to-board pins, waits for bo
 - The [interface simulation](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47231111555/job/144698130389) tested loading, sample readback, refusal to overwrite a running program, and fault release using Icarus.
 - [Physical verification](https://github.com/sharonbasovich/pinweave-rtl/actions/workflows/gds.yaml) uses the Tiny Tapeout CMOS5L toolchain. RTL simulation is not physical signoff or a silicon measurement.
 
-The examples are UART transmit and I²C START, not full SPI or I²C controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
+## Reprogram the same pins
+
+| Program | What the simulator checks | Scope |
+| --- | --- | --- |
+| [SPI Mode 0 TX](spi_example.py) | `A5` on eight rising SCLK edges with chip select asserted | One transmit byte; no MISO |
+| [I²C address probe](i2c_example.py) | Open-drain write address `0x52`, ACK/NACK readback, a three-cycle stretch on the ACK clock, and safe pin release if SCL stays low | External pull-ups; no stretching of the eight address clocks, arbitration, or data transfer |
+
+The [wrapper regression](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47240101001/job/144729301116) executes both programs through the same host loader and checks the simulated pins. To replay the I²C case without GitHub Actions, run from the repository root with Icarus Verilog installed:
+
+```sh
+iverilog -g2012 -s tb_i2c -o /tmp/pinweave-i2c sequencer.v tt_um_sharonbasovich_pinweave.v tb_i2c_example.v
+vvp /tmp/pinweave-i2c
+```
+
+UART TX is also exercised by the reference model and sequencer tests. These are protocol building blocks, not complete controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
