@@ -75,6 +75,10 @@ jobs:
               changed,count = re.subn(rf'\b{top}\s+dut\s*\(([^;]*?)\);',named,body)
               assert count == 1
               Path(f'tb_{protocol}_gate.v').write_text(changed)
+          for test_name, blob in (('tb_lantern.v','44ce8c5ffebf3da503200759c8dd6c103b5538f7'),
+                                  ('lantern-a5.words','be80a4a6f3fb8b8cfe0e93e6f47312b10462862e')):
+              data = Path(test_name).read_bytes()
+              assert hashlib.sha1(('blob '+str(len(data))+'\0').encode()+data).hexdigest() == blob
           print('Exact generated netlist, PDK, vectors and pin tests verified')
           PY
       - name: Install Icarus
@@ -92,3 +96,6 @@ jobs:
           done
           grep -Fx 'PASS: loaded SPI mode-0 byte A5 seen at pins on eight rising edges' "$work/spi.log"
           grep -Fx 'PASS: actual I2C pins, NACK, three-cycle ACK stretch and fail-safe timeout' "$work/i2c.log"
+          iverilog -g2012 -gno-specify -s tb_lantern -o "$work/lantern" cmos5l-udp.v cmos5l-functional.v "$netlist" tb_lantern.v
+          vvp "$work/lantern" | tee "$work/lantern.log"
+          grep -Fx 'PASS: unchanged hardware reloaded Lantern-4 A and 5; widths, odd parity, idle, and release verified' "$work/lantern.log"
