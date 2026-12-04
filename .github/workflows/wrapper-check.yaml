@@ -8,6 +8,7 @@ on:
       - 'tb_wrapper.v'
       - 'host_frame.py'
       - 'test_host_frame.py'
+      - '*spi*'
       - '.github/workflows/wrapper-check.yaml'
 permissions:
   contents: read
@@ -23,6 +24,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y iverilog
       - run: python -m unittest -v
-      - run: |
+      - name: Replay wrapper behavior
+        run: |
           iverilog -g2012 -Wall -s tb -o /tmp/tt-sim sequencer.v tt_um_sharonbasovich_pinweave.v tb_wrapper.v
           vvp /tmp/tt-sim
+      - name: Decode an SPI byte at the pins
+        run: |
+          iverilog -g2012 -Wall -s tb_spi -o /tmp/tt-spi sequencer.v tt_um_sharonbasovich_pinweave.v tb_spi_example.v
+          vvp /tmp/tt-spi
