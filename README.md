@@ -25,8 +25,14 @@ vvp /tmp/pinweave-i2c
 
 UART TX is also exercised by the reference model and sequencer tests. These are protocol building blocks, not complete controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
 
-## Post-route functional replay
+## Physical verification and post-route replay
 
-The [gate-level replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47256955731/job/144786529620) ran both original pin benches against the generated CMOS5L netlist from [layout run 47239265794](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47239265794). SPI emitted `A5` over eight rising clock edges; I²C demonstrated ACK/NACK, a three-cycle stretch, and safe timeout. The harness verifies the exact netlist, vectors, and pinned IHP models before replay. It maps the DUT ports by name and makes the library’s delayed inputs zero-delay aliases for Icarus. [Reproduction workflow](.github/workflows/gate-replay.yaml).
+- [Passing Tiny Tapeout CMOS5L GDS and official precheck](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47251949869), exact hardened source `1dcd7ccd75f909b46dd87002df1a899e34da4465`. Ten precheck cases succeeded; the full KLayout SG13CMOS5L report recorded zero violations for the design's top cell.
+- [Functional gate-level replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47256955731/job/144786529620) executed the SPI and I²C benches. The gate netlist used by this replay is byte-identical to the one in the passing hardened packet. The same engine emitted SPI `A5` on eight rising clock edges, and reloaded I²C address `0x52` to exercise ACK/NACK, stretching on the ACK clock and safe timeout.
+- The replay uses zero-delay cell models. It does not establish complete SPI or I²C controller coverage, silicon performance, board operation, or contest acceptance.
 
-This is a **functional zero-delay** check, not timing signoff. The layout build reported zero final route, Magic DRC, LVS, and route antenna errors. Its separate official Tiny Tapeout precheck timed out; the [corrected physical run](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47251949869) is tracked independently. No precheck pass or silicon measurement is claimed here.
+The older official layout run's precheck timed out; the passing run above supersedes that result.
+
+In that build, the archived resolved configuration sets the internal clock to 100 ns (10 MHz). The fast, slow and typical nominal corners each report zero setup, hold, max slew, and max capacitance violations, and one maximum-fanout violation. See the [exact timing job](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47251949869/job/144801236293). This shows modeled internal checks at that period, not a measured maximum frequency, board timing, or silicon behavior.
+
+See the [architecture, instruction encoding, and reproducible verification](docs/architecture-and-verification.md) for the six opcodes and replay procedure.
