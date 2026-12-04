@@ -1,0 +1,80 @@
+name: Pinweave gate replay
+on:
+  push:
+    paths:
+      - '.github/workflows/gate-replay.yaml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: replay-input
+          github-token: ${{ github.token }}
+          run-id: 47239265794
+      - name: Get official cell simulation models
+        env:
+          PDK: e73adb4045731ddec21634146d536380057f6a26
+        run: |
+          curl --fail --silent --show-error --location --max-time 60 "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v" -o cmos5l-model.v
+      - name: Verify exact netlist and bind the original pin tests by name
+        run: |
+          python - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+          top = 'tt_um_sharonbasovich_pinweave'
+          ports = ('ui_in','uo_out','uio_in','uio_out','uio_oe','ena','clk','rst_n')
+          packet = Path('replay-input/tt_submission')
+          provenance = json.loads((packet/'commit_id.json').read_text())
+          assert provenance['commit'] == '6984121c8b19db51d47535cadcd0c02f27a73fb3'
+          assert provenance['workflow_url'] == 'https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47239265794'
+          assert json.loads((packet/'pdk.json').read_text())['PDK'] == 'ihp-sg13cmos5l'
+          netlist = (packet/(top+'.v')).read_bytes()
+          assert hashlib.sha256(netlist).hexdigest() == '92874aed632463b78dc46b839b0598ddf9aa1f5e68835963809d2b0bf04841fe'
+          model = Path('cmos5l-model.v').read_bytes()
+          assert hashlib.sha1(('blob '+str(len(model))+'\0').encode()+model).hexdigest() == '0d8e5f4d1a8950c80cddbe1f5ecadc08d1a6aa52'
+          known = set(re.findall(r'^\s*module\s+(sg13cmos5l_\w+)\s*\(',model.decode(),re.M))
+          used = set(re.findall(r'^\s*(sg13cmos5l_\w+)\s+\S+\s*\(',netlist.decode(),re.M))
+          assert used and used <= known, sorted(used-known)
+          for protocol, expected_blob, vector_blob in (
+              ('spi','eb123680fd9fdad5c2a8dcbed4962ae7e67c4e3f','525b275e55783d92fc7ab525ec2e70da193a79eb'),
+              ('i2c','6a74c64eae6dfacbdbd850d45e69920da61ece1e','38bbdd8203e60ed201769563e57e86564eae4f43')):
+              raw = Path(f'tb_{protocol}_example.v').read_bytes()
+              assert hashlib.sha1(('blob '+str(len(raw))+'\0').encode()+raw).hexdigest() == expected_blob
+              vector = Path({'spi':'spi-a5.words','i2c':'i2c-52.words'}[protocol]).read_bytes()
+              assert hashlib.sha1(('blob '+str(len(vector))+'\0').encode()+vector).hexdigest() == vector_blob
+              body = raw.decode()
+              assert not re.search(r'\bdut\s*\.',body)
+              def named(match):
+                  args = [x.strip() for x in re.split(r',(?![^{}]*\})',match[1])]
+                  assert len(args) == len(ports) and all(x and '.' not in x for x in args)
+                  return top+' dut('+', '.join(f'.{pin}({arg})' for pin,arg in zip(ports,args,strict=True))+');'
+              changed,count = re.subn(rf'\b{top}\s+dut\s*\(([^;]*?)\);',named,body)
+              assert count == 1
+              Path(f'tb_{protocol}_gate.v').write_text(changed)
+          print('Exact generated netlist, PDK, vectors and pin tests verified')
+          PY
+      - name: Install Icarus
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+      - name: Replay both pin benches against the generated netlist
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          netlist=replay-input/tt_submission/tt_um_sharonbasovich_pinweave.v
+          for case in spi i2c; do
+            iverilog -g2012 -s "tb_$case" -o "$work/$case" cmos5l-model.v "$netlist" "tb_${case}_gate.v"
+            vvp "$work/$case" | tee "$work/$case.log"
+          done
+          grep -Fx 'PASS: loaded SPI mode-0 byte A5 seen at pins on eight rising edges' "$work/spi.log"
+          grep -Fx 'PASS: actual I2C pins, NACK, three-cycle ACK stretch and fail-safe timeout' "$work/i2c.log"
