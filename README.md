@@ -24,3 +24,9 @@ vvp /tmp/pinweave-i2c
 ```
 
 UART TX is also exercised by the reference model and sequencer tests. These are protocol building blocks, not complete controllers. This is a feasibility build, not a contest filing. Developed with OpenAI dot assistance.
+
+## Post-route functional replay
+
+The [gate-level replay](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47256955731/job/144786529620) ran both original pin benches against the generated CMOS5L netlist from [layout run 47239265794](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47239265794). SPI emitted `A5` over eight rising clock edges; I²C demonstrated ACK/NACK, a three-cycle stretch, and safe timeout. The harness verifies the exact netlist, vectors, and pinned IHP models before replay. It maps the DUT ports by name and makes the library’s delayed inputs zero-delay aliases for Icarus. [Reproduction workflow](.github/workflows/gate-replay.yaml).
+
+This is a **functional zero-delay** check, not timing signoff. The layout build reported zero final route, Magic DRC, LVS, and route antenna errors. Its separate official Tiny Tapeout precheck timed out; the [corrected physical run](https://github.com/sharonbasovich/pinweave-rtl/actions/runs/47251949869) is tracked independently. No precheck pass or silicon measurement is claimed here.
