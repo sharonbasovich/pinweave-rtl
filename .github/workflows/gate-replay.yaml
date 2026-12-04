@@ -26,6 +26,7 @@ jobs:
           PDK: e73adb4045731ddec21634146d536380057f6a26
         run: |
           curl --fail --silent --show-error --location --max-time 60 "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v" -o cmos5l-model.v
+          curl --fail --silent --show-error --location --max-time 60 "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$PDK/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v" -o cmos5l-udp.v
       - name: Verify exact netlist and bind the original pin tests by name
         run: |
           python - <<'PY'
@@ -42,6 +43,8 @@ jobs:
           assert hashlib.sha256(netlist).hexdigest() == '92874aed632463b78dc46b839b0598ddf9aa1f5e68835963809d2b0bf04841fe'
           model = Path('cmos5l-model.v').read_bytes()
           assert hashlib.sha1(('blob '+str(len(model))+'\0').encode()+model).hexdigest() == '0d8e5f4d1a8950c80cddbe1f5ecadc08d1a6aa52'
+          udp = Path('cmos5l-udp.v').read_bytes()
+          assert hashlib.sha1(('blob '+str(len(udp))+'\0').encode()+udp).hexdigest() == 'ca53cb9a45c16d0ed276d396300760d372048b33'
           known = set(re.findall(r'^\s*module\s+(sg13cmos5l_\w+)\s*\(',model.decode(),re.M))
           used = set(re.findall(r'^\s*(sg13cmos5l_\w+)\s+\S+\s*\(',netlist.decode(),re.M))
           assert used and used <= known, sorted(used-known)
@@ -73,7 +76,7 @@ jobs:
           work="$(mktemp -d)"
           netlist=replay-input/tt_submission/tt_um_sharonbasovich_pinweave.v
           for case in spi i2c; do
-            iverilog -g2012 -s "tb_$case" -o "$work/$case" cmos5l-model.v "$netlist" "tb_${case}_gate.v"
+            iverilog -g2012 -s "tb_$case" -o "$work/$case" cmos5l-udp.v cmos5l-model.v "$netlist" "tb_${case}_gate.v"
             vvp "$work/$case" | tee "$work/$case.log"
           done
           grep -Fx 'PASS: loaded SPI mode-0 byte A5 seen at pins on eight rising edges' "$work/spi.log"
